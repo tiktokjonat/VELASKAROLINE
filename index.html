@@ -1,0 +1,1924 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Velas Karoline - Tienda & Panel Admin (Google Sheets + Drive)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            temu: {
+              orange: '#FB7701',
+              orangeDark: '#E56600',
+              green: '#0A8800',
+              red: '#D92027',
+              cream: '#FFF5EB',
+              bg: '#F5F5F5',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #E5E7EB;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes slideUp {
+      from { transform: translateY(16px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up { animation: slideUp 0.2s ease-out forwards; }
+  </style>
+</head>
+<body class="min-h-screen text-gray-900">
+
+  <!-- Pantalla de carga: tapa la tienda hasta recibir el catálogo de Google Sheets -->
+  <div id="app-loader" style="position:fixed;inset:0;z-index:100;background:#fff;display:flex;align-items:center;justify-content:center;font:700 14px sans-serif;color:#FB7701">Cargando Velas Karoline...</div>
+
+  <!-- =========================================================================
+       PLATAFORMA 1: TIENDA (MOBILE-FIRST)
+  ========================================================================== -->
+  <div id="platform-store" class="min-h-screen flex justify-center items-start bg-[#E5E7EB]">
+    <div class="w-full max-w-[440px] min-h-screen bg-[#F5F5F5] relative shadow-2xl overflow-x-hidden pb-20">
+
+      <!-- ==================== VISTA: INICIO ==================== -->
+      <div id="view-home" class="block">
+        <!-- Cabecera fija: Marca + Indicador Sync + Botón Admin + Buscador -->
+        <header class="sticky top-0 z-30 bg-white px-3 pt-2 pb-2.5 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="bg-[#FB7701] text-white font-black text-xs px-2 py-0.5 rounded-md tracking-tight shrink-0">VK</span>
+              <span id="store-brand-title" class="font-extrabold text-sm text-gray-900 truncate max-w-[155px]">Velas Karoline</span>
+              <!-- Indicador compacto de sincronización con Google Sheets -->
+              <span id="store-sync-pill" title="Estado de Google Sheets" class="hidden sm:inline-flex items-center gap-1 text-[9.5px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 shrink-0">
+                <span id="store-sync-dot" class="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
+                <span id="store-sync-text">Local</span>
+              </span>
+            </div>
+            <!-- Botón de acceso Admin -->
+            <button
+              id="header-admin-btn"
+              onclick="handleAdminButtonClick()"
+              class="flex items-center gap-1.5 bg-gray-900 hover:bg-black text-white text-[11px] font-bold px-3 py-1.5 rounded-full shadow-sm active:scale-95 transition shrink-0"
+            >
+              <svg class="w-3.5 h-3.5 text-[#FB7701]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+              </svg>
+              <span id="header-admin-label">Admin</span>
+            </button>
+          </div>
+
+          <!-- Buscador de la tienda -->
+          <div class="flex items-center gap-2">
+            <div class="flex-1 flex items-center bg-white border-[1.8px] border-black rounded-full pl-3.5 pr-1 py-0.5 h-10">
+              <input
+                id="search-input"
+                type="text"
+                placeholder="Buscar productos..."
+                class="w-full text-sm text-gray-800 placeholder-gray-500 outline-none bg-transparent"
+                oninput="handleSearch(this.value)"
+              />
+              <button id="clear-search-btn" onclick="clearSearch()" class="hidden p-1 text-gray-400 hover:text-gray-600" aria-label="Limpiar">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+              </button>
+              <button onclick="triggerSearchFocus()" class="bg-black text-white rounded-full w-10 h-8 flex items-center justify-center ml-1 active:scale-95 transition" aria-label="Buscar">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <circle cx="11" cy="11" r="7"/>
+                  <path stroke-linecap="round" d="M20 20l-3.5-3.5"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <!-- Franja verde de beneficios editable -->
+        <div class="bg-[#FFF5EB] px-3 py-2 flex items-center justify-between text-[11px] font-semibold text-[#0A8800] border-b border-orange-100">
+          <div class="flex items-center gap-2 overflow-hidden">
+            <span class="flex items-center gap-1 shrink-0">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              <span id="banner-free-shipping">Envío gratis</span>
+            </span>
+            <span class="text-gray-300">|</span>
+            <span class="flex items-center gap-1 truncate">
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              <span id="banner-return-guarantee" class="truncate">Devolución si el artículo está dañado</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Filtros rápidos por categoría -->
+        <div id="quick-categories" class="bg-white px-3 py-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar border-b border-gray-100"></div>
+
+        <!-- Cuadrícula de productos 2 columnas -->
+        <main class="px-2 pt-2.5 pb-6">
+          <div id="home-product-grid" class="grid grid-cols-2 gap-2 items-start"></div>
+          <div id="empty-search-state" class="hidden text-center py-14 px-4">
+            <div class="text-4xl mb-2">🔍</div>
+            <p class="text-gray-800 font-bold text-base">No encontramos productos</p>
+            <p class="text-gray-500 text-xs mt-1">Prueba con otra búsqueda o cambia de categoría.</p>
+            <button onclick="clearSearch(); filterByCategory('Todos');" class="mt-4 bg-[#FB7701] text-white text-xs font-bold px-5 py-2 rounded-full">Ver todo el catálogo</button>
+          </div>
+        </main>
+      </div>
+
+      <!-- ==================== VISTA: DETALLE DE PRODUCTO ==================== -->
+      <div id="view-detail" class="hidden bg-[#F5F5F5] min-h-screen pb-32">
+        <div id="detail-content"></div>
+
+        <!-- Botón flotante de carrito verde de la tienda -->
+        <button
+          onclick="switchStoreTab('cart')"
+          class="fixed right-3 bottom-36 z-40 bg-white border-2 border-[#0A8800] rounded-full w-14 h-14 shadow-xl flex flex-col items-center justify-center active:scale-95 transition"
+          aria-label="Ir al carrito"
+        >
+          <span class="text-lg leading-none">🛒</span>
+          <span class="text-[8.5px] font-extrabold text-[#0A8800] leading-tight">Carrito</span>
+          <span id="detail-floating-cart-badge" class="hidden absolute -top-1 -right-1 bg-[#D92027] text-white text-[9.5px] font-black px-1.5 rounded-full">0</span>
+        </button>
+
+        <!-- Aviso flotante descartable de promoción -->
+        <div id="detail-promo-toast" class="fixed bottom-[70px] left-1/2 -translate-x-1/2 w-[calc(100%-24px)] max-w-[416px] z-40 bg-[#1F1F1F]/95 text-white rounded-xl px-3 py-2.5 shadow-xl flex items-center gap-2.5 animate-slide-up">
+          <div class="w-8 h-8 rounded-lg bg-[#FB7701] flex items-center justify-center shrink-0 font-black text-sm">%</div>
+          <p class="text-[11.5px] leading-snug flex-1">
+            <span id="detail-promo-text" class="text-[#FB7701] font-bold">¡Oferta relámpago!</span>
+            Termina en <span class="countdown-text text-[#FB7701] font-bold">11:59:52</span>. ¡Aprovecha antes que se agote!
+          </p>
+          <button onclick="dismissDetailToast()" class="text-gray-400 hover:text-white p-1 self-start" aria-label="Cerrar">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <!-- Barra inferior fija de compra -->
+        <div id="detail-bottom-bar" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] bg-white border-t border-gray-200 px-3 py-2 z-50 flex items-center justify-between gap-3"></div>
+      </div>
+
+      <!-- ==================== VISTA: CATEGORÍAS ==================== -->
+      <div id="view-categories" class="hidden min-h-screen bg-white">
+        <header class="sticky top-0 z-20 bg-white px-3 py-3 border-b border-gray-100 flex items-center justify-between">
+          <h1 class="text-base font-extrabold text-gray-900">Categorías</h1>
+          <button onclick="switchStoreTab('home')" class="text-xs font-bold text-[#FB7701]">Ver todo</button>
+        </header>
+        <div class="flex min-h-[calc(100vh-115px)]">
+          <aside id="cat-sidebar" class="w-28 bg-[#F5F5F5] shrink-0 border-r border-gray-100"></aside>
+          <section id="cat-panel" class="flex-1 p-3 bg-white"></section>
+        </div>
+      </div>
+
+      <!-- ==================== VISTA: CARRITO ==================== -->
+      <div id="view-cart" class="hidden min-h-screen bg-[#F5F5F5] pb-36">
+        <header class="sticky top-0 z-20 bg-white px-4 py-3 border-b border-gray-100 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-extrabold text-gray-900">Carrito</h1>
+            <span id="cart-header-count" class="text-xs font-semibold text-gray-500">(0)</span>
+          </div>
+          <span class="text-[11px] font-bold text-[#0A8800] bg-green-50 px-2.5 py-1 rounded-full">✓ Envío gratis</span>
+        </header>
+
+        <div id="cart-items-container" class="p-3 space-y-2.5"></div>
+
+        <!-- Barra fija de pago -->
+        <div id="cart-checkout-bar" class="fixed bottom-[60px] left-1/2 -translate-x-1/2 w-full max-w-[440px] bg-white border-t border-gray-200 px-3 py-2.5 z-40 flex items-center justify-between shadow-lg"></div>
+      </div>
+
+      <!-- ==================== VISTA: TÚ (PERFIL) ==================== -->
+      <div id="view-profile" class="hidden min-h-screen bg-[#F5F5F5] pb-24">
+        <div class="bg-gradient-to-r from-[#FB7701] to-[#FF9433] text-white px-4 pt-6 pb-8 rounded-b-3xl">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-full bg-white text-[#FB7701] font-black text-lg flex items-center justify-center shadow">U</div>
+              <div>
+                <h2 class="text-base font-extrabold">Mi Cuenta</h2>
+                <p class="text-xs text-orange-100">Comprador verificado • Perú</p>
+              </div>
+            </div>
+            <button onclick="handleAdminButtonClick()" class="bg-black/25 hover:bg-black/40 text-white text-xs font-bold px-3 py-1.5 rounded-full">
+              Acceso Admin
+            </button>
+          </div>
+        </div>
+        <div class="px-3 -mt-5">
+          <div class="bg-white rounded-2xl p-4 shadow-sm">
+            <h3 class="text-sm font-extrabold text-gray-900 mb-3">Mis Pedidos Recientes</h3>
+            <div id="profile-orders-list" class="space-y-2.5 text-xs"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== BARRA DE NAVEGACIÓN INFERIOR ==================== -->
+      <nav id="store-bottom-nav" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] bg-white border-t border-gray-200 px-3 py-1.5 z-40 flex items-center justify-around">
+        <button onclick="switchStoreTab('home')" id="nav-home" class="store-nav-btn flex flex-col items-center justify-center w-16 text-[#D92027]">
+          <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+          <span class="text-[10.5px] font-bold mt-0.5">Inicio</span>
+        </button>
+        <button onclick="switchStoreTab('categories')" id="nav-categories" class="store-nav-btn flex flex-col items-center justify-center w-16 text-gray-600">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10m-10 6h16"/><circle cx="18" cy="12" r="2.5"/></svg>
+          <span class="text-[10.5px] font-medium mt-0.5">Categorías</span>
+        </button>
+        <button onclick="switchStoreTab('profile')" id="nav-profile" class="store-nav-btn flex flex-col items-center justify-center w-16 text-gray-600">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+          <span class="text-[10.5px] font-medium mt-0.5">Tú</span>
+        </button>
+        <button onclick="switchStoreTab('cart')" id="nav-cart" class="store-nav-btn relative flex flex-col items-center justify-center w-16 text-gray-600">
+          <span id="nav-cart-badge" class="hidden absolute -top-0.5 right-2 bg-[#D92027] text-white text-[9.5px] font-extrabold px-1.5 rounded-full leading-tight">0</span>
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+          <span class="text-[10.5px] font-medium mt-0.5">Carrito</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       PLATAFORMA 2: PANEL ADMIN (GOOGLE SHEETS + GOOGLE DRIVE)
+  ========================================================================== -->
+  <div id="platform-admin" class="hidden min-h-screen bg-[#F3F4F6] flex flex-col">
+    <!-- Cabecera del Panel Admin -->
+    <header class="sticky top-0 z-30 bg-gray-900 text-white px-4 py-3 shadow-md flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <span class="bg-[#FB7701] text-white font-black text-xs px-2.5 py-1 rounded-lg">ADMIN</span>
+        <div>
+          <h1 class="text-sm sm:text-base font-extrabold leading-tight">Panel de Administración</h1>
+          <div class="flex items-center gap-2">
+            <p id="admin-header-store-name" class="text-[11px] text-gray-400">Velas Karoline</p>
+            <span id="admin-sync-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-800 text-gray-300">Sin conectar a Sheets</span>
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="openStorePlatform()" class="bg-[#FB7701] hover:bg-[#E56600] text-white text-xs font-bold px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition">
+          <span>🛍️</span> Ver Tienda
+        </button>
+        <button onclick="logoutAdmin()" class="bg-gray-800 hover:bg-red-600 text-gray-200 hover:text-white text-xs font-bold px-3.5 py-2 rounded-lg transition">
+          Cerrar sesión
+        </button>
+      </div>
+    </header>
+
+    <!-- Navegación de pestañas Admin -->
+    <div class="bg-white border-b border-gray-200 px-4 overflow-x-auto no-scrollbar">
+      <div class="max-w-6xl mx-auto flex items-center gap-1 sm:gap-2">
+        <button onclick="switchAdminTab('dashboard')" id="admin-tab-dashboard" class="admin-tab-btn shrink-0 px-3.5 py-3 text-xs sm:text-sm font-bold border-b-2 border-[#FB7701] text-[#FB7701]">📊 Resumen</button>
+        <button onclick="switchAdminTab('products')" id="admin-tab-products" class="admin-tab-btn shrink-0 px-3.5 py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-gray-600 hover:text-gray-900">📦 Productos</button>
+        <button onclick="switchAdminTab('orders')" id="admin-tab-orders" class="admin-tab-btn shrink-0 px-3.5 py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-gray-600 hover:text-gray-900">🧾 Pedidos</button>
+        <button onclick="switchAdminTab('settings')" id="admin-tab-settings" class="admin-tab-btn shrink-0 px-3.5 py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-gray-600 hover:text-gray-900">⚙️ Configuración</button>
+        <button onclick="switchAdminTab('google')" id="admin-tab-google" class="admin-tab-btn shrink-0 px-3.5 py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-gray-600 hover:text-gray-900">☁️ Google Sheets y Drive</button>
+        <button onclick="switchAdminTab('backup')" id="admin-tab-backup" class="admin-tab-btn shrink-0 px-3.5 py-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-gray-600 hover:text-gray-900">💾 Respaldo JSON</button>
+      </div>
+    </div>
+
+    <!-- Contenido principal Admin -->
+    <main class="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6">
+
+      <!-- PESTAÑA 1: RESUMEN -->
+      <section id="admin-view-dashboard" class="space-y-6">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" id="admin-metrics-grid"></div>
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm sm:text-base font-extrabold text-gray-900">Últimos Pedidos Recibidos</h2>
+            <button onclick="switchAdminTab('orders')" class="text-xs font-bold text-[#FB7701] hover:underline">Ver todos</button>
+          </div>
+          <div id="admin-recent-orders" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- PESTAÑA 2: PRODUCTOS (CRUD + DRIVE UPLOAD) -->
+      <section id="admin-view-products" class="hidden space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="relative flex-1 max-w-md">
+            <input
+              id="admin-product-search"
+              type="text"
+              placeholder="Buscar producto por nombre, marca o categoría..."
+              oninput="renderAdminProducts()"
+              class="w-full bg-white border border-gray-300 rounded-xl pl-3.5 pr-3 py-2.5 text-sm outline-none focus:border-[#FB7701]"
+            />
+          </div>
+          <button onclick="openProductFormModal()" class="bg-[#FB7701] hover:bg-[#E56600] text-white font-bold text-sm px-4 py-2.5 rounded-xl shadow-sm flex items-center justify-center gap-1.5 transition">
+            <span>+</span> Nuevo Producto
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-gray-50 border-b border-gray-200 text-[11px] uppercase tracking-wider text-gray-500">
+                  <th class="py-3 px-4">Producto</th>
+                  <th class="py-3 px-3">Categoría</th>
+                  <th class="py-3 px-3">Precio</th>
+                  <th class="py-3 px-3">Dto.</th>
+                  <th class="py-3 px-4 text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="admin-products-tbody" class="divide-y divide-gray-100 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- PESTAÑA 3: PEDIDOS -->
+      <section id="admin-view-orders" class="hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-extrabold text-gray-900">Pedidos de Clientes</h2>
+          <div class="flex items-center gap-2">
+            <button onclick="syncFromGoogleSheets(true)" class="text-xs font-bold bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 px-3 py-1.5 rounded-lg">🔄 Actualizar</button>
+            <span id="admin-orders-count-badge" class="text-xs font-bold bg-orange-100 text-[#FB7701] px-3 py-1 rounded-full">0 pedidos</span>
+          </div>
+        </div>
+        <div id="admin-orders-list" class="space-y-3"></div>
+      </section>
+
+      <!-- PESTAÑA 4: CONFIGURACIÓN DE LA TIENDA -->
+      <section id="admin-view-settings" class="hidden">
+        <form onsubmit="saveStoreSettings(event)" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 max-w-2xl space-y-4">
+          <h2 class="text-base font-extrabold text-gray-900 border-b border-gray-100 pb-3">Configuración General (Sincroniza con pestaña 'Config')</h2>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Nombre de la tienda</label>
+            <input id="set-storeName" type="text" required class="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-[#FB7701]" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Texto del buscador (placeholder)</label>
+            <input id="set-searchPlaceholder" type="text" required class="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-[#FB7701]" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">Texto de Envío Gratis</label>
+              <input id="set-freeShippingText" type="text" required class="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-[#FB7701]" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">Texto de Garantía / Devolución</label>
+              <input id="set-returnGuaranteeText" type="text" required class="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-[#FB7701]" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">Mensaje del banner flotante</label>
+              <input id="set-promoToastText" type="text" required class="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-[#FB7701]" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">Horas del temporizador de oferta</label>
+              <input id="set-timerHours" type="number" min="1" max="72" required class="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-[#FB7701]" />
+            </div>
+          </div>
+          <div class="pt-2">
+            <button type="submit" id="btn-save-settings" class="bg-[#FB7701] hover:bg-[#E56600] text-white font-bold text-sm px-6 py-2.5 rounded-xl shadow-sm transition">
+              Guardar cambios
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- PESTAÑA 5: CONEXIÓN GOOGLE SHEETS Y DRIVE -->
+      <section id="admin-view-google" class="hidden space-y-5 max-w-4xl">
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
+            <div>
+              <h2 class="text-base font-extrabold text-gray-900">Conexión con Google Sheets y Google Drive</h2>
+              <p class="text-xs text-gray-500 mt-0.5">Guarda tus Productos, Pedidos, Config en Sheets y sube fotos automáticamente a tu Google Drive.</p>
+            </div>
+            <span id="google-conn-status" class="text-xs font-bold px-3 py-1 rounded-full bg-gray-100 text-gray-600">No configurado</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+            <button onclick="testGoogleConnection()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-2.5 px-3 rounded-xl transition">
+              🔌 Probar conexión
+            </button>
+            <button onclick="syncFromGoogleSheets(true)" class="bg-[#0A8800] hover:bg-green-800 text-white font-bold text-xs py-2.5 px-3 rounded-xl transition">
+              ⬇️ Sincronizar ahora (Leer de Sheets)
+            </button>
+            <button onclick="pushAllToGoogleSheets()" class="bg-[#FB7701] hover:bg-[#E56600] text-white font-bold text-xs py-2.5 px-3 rounded-xl transition">
+              ⬆️ Subir catálogo actual a Sheets
+            </button>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- PESTAÑA 6: RESPALDO JSON -->
+      <section id="admin-view-backup" class="hidden max-w-2xl space-y-4">
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 space-y-4">
+          <h2 class="text-base font-extrabold text-gray-900">Respaldo y Restauración JSON</h2>
+          <p class="text-xs text-gray-600 leading-relaxed">
+            Descarga una copia local de seguridad con tus productos, configuración y pedidos, o importa un archivo JSON previo.
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <button onclick="exportDataJSON()" class="bg-gray-900 hover:bg-black text-white font-bold text-xs py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition">
+              <span>⬇️</span> Exportar respaldo JSON
+            </button>
+            <label class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-3 px-4 rounded-xl flex items-center justify-center gap-2 cursor-pointer transition">
+              <span>⬆️</span> Importar respaldo JSON
+              <input type="file" accept=".json" onchange="importDataJSON(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- =========================================================================
+       MODALES COMPARTIDOS
+  ========================================================================== -->
+
+  <!-- Modal 1: Inicio de Sesión Admin -->
+  <div id="admin-login-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-[360px] p-5 shadow-2xl animate-slide-up">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <div class="w-9 h-9 rounded-full bg-orange-100 text-[#FB7701] flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+          </div>
+          <div>
+            <h3 class="text-base font-extrabold text-gray-900">Acceso Administrador</h3>
+            <p class="text-[11px] text-gray-500">Ingresa tu clave para editar la tienda</p>
+          </div>
+        </div>
+        <button onclick="closeAdminLoginModal()" class="text-gray-400 hover:text-gray-700 p-1">✕</button>
+      </div>
+      <form onsubmit="submitAdminLogin(event)" class="space-y-3 mt-4">
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">Contraseña</label>
+          <div class="relative">
+            <input id="admin-password-input" type="password" placeholder="Ingresa la contraseña" required class="w-full border border-gray-300 rounded-xl pl-3.5 pr-10 py-2.5 text-sm outline-none focus:border-[#FB7701]" />
+            <button type="button" onclick="togglePasswordVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-800 text-xs font-bold">
+              <span id="toggle-pass-icon">👁️</span>
+            </button>
+          </div>
+          <p id="admin-login-error" class="hidden text-xs font-semibold text-red-600 mt-1.5">Contraseña incorrecta. Intenta nuevamente.</p>
+        </div>
+        <button type="submit" class="w-full bg-[#FB7701] hover:bg-[#E56600] text-white font-bold py-2.5 rounded-xl text-sm shadow transition">
+          Ingresar al Panel Admin
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 2: Crear / Editar Producto (con subida múltiple a Google Drive) -->
+  <div id="product-form-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-white rounded-2xl w-full max-w-lg my-auto p-5 shadow-2xl max-h-[92vh] overflow-y-auto animate-slide-up">
+      <div class="flex items-center justify-between border-b border-gray-100 pb-3 mb-4">
+        <h3 id="product-modal-title" class="text-base font-extrabold text-gray-900">Nuevo Producto</h3>
+        <button onclick="closeProductFormModal()" class="text-gray-400 hover:text-gray-700 p-1">✕</button>
+      </div>
+
+      <form onsubmit="saveProductForm(event)" class="space-y-3 text-sm">
+        <input type="hidden" id="prod-id" />
+
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">Título del producto *</label>
+          <input id="prod-title" type="text" required class="w-full border border-gray-300 rounded-xl px-3 py-2 outline-none focus:border-[#FB7701]" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Categoría *</label>
+            <input id="prod-category" type="text" required placeholder="Ej. Tecnología, Moda..." class="w-full border border-gray-300 rounded-xl px-3 py-2 outline-none focus:border-[#FB7701]" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Marca</label>
+            <input id="prod-brand" type="text" placeholder="Ej. ERUN, ANCEL..." class="w-full border border-gray-300 rounded-xl px-3 py-2 outline-none focus:border-[#FB7701]" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Precio Oferta (S/) *</label>
+            <input id="prod-price" type="number" step="0.01" min="0.1" required class="w-full border border-gray-300 rounded-xl px-3 py-2 outline-none focus:border-[#FB7701]" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Precio Original (S/) *</label>
+            <input id="prod-originalPrice" type="number" step="0.01" min="0.1" required class="w-full border border-gray-300 rounded-xl px-3 py-2 outline-none focus:border-[#FB7701]" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Etiqueta / Badge</label>
+            <select id="prod-badge" class="w-full border border-gray-300 rounded-xl px-3 py-2 outline-none focus:border-[#FB7701] bg-white">
+              <option value="Oferta">Oferta</option>
+              <option value="ÚLTIMO DÍA">ÚLTIMO DÍA</option>
+              <option value="OFERTA DE TEMPORADA">OFERTA DE TEMPORADA</option>
+              <option value="Casi agotado">Casi agotado</option>
+              <option value="Más vendido">Más vendido</option>
+              <option value="">Sin etiqueta</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Color / Variante</label>
+            <input id="prod-variant" type="text" placeholder="Ej. Multicolor, Negro..." class="w-full border border-gray-300 rounded-xl px-3 py-2 outline-none focus:border-[#FB7701]" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Calificación (1-5)</label>
+            <input id="prod-rating" type="number" step="0.1" min="1" max="5" value="4.8" class="w-full border border-gray-300 rounded-xl px-3 py-2 outline-none focus:border-[#FB7701]" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Texto de ventas</label>
+            <input id="prod-salesText" type="text" placeholder="Ej. 12.53K+ ventas" class="w-full border border-gray-300 rounded-xl px-3 py-2 outline-none focus:border-[#FB7701]" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-gray-700 mb-1">Descripción</label>
+          <textarea id="prod-description" rows="2" class="w-full border border-gray-300 rounded-xl px-3 py-2 outline-none focus:border-[#FB7701]"></textarea>
+        </div>
+
+        <!-- Imágenes: Subir múltiples a Google Drive o pegar URLs -->
+        <div class="bg-gray-50 p-3 rounded-xl border border-gray-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold text-gray-700">Imágenes del producto (Google Drive o URL)</label>
+            <span id="upload-drive-status" class="text-[11px] font-bold text-[#FB7701] hidden">Subiendo a Drive...</span>
+          </div>
+
+          <div class="flex gap-2">
+            <input id="prod-manual-url" type="url" placeholder="Pegar URL de imagen (https://...)" class="flex-1 bg-white border border-gray-300 rounded-lg px-2.5 py-2 text-xs outline-none focus:border-[#FB7701]" />
+            <button type="button" onclick="addManualImageUrl()" class="bg-gray-900 text-white text-xs font-bold px-3 py-2 rounded-lg shrink-0">+ Añadir</button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <label class="bg-white border border-gray-300 hover:bg-gray-100 text-gray-800 text-xs font-bold px-3 py-2 rounded-lg cursor-pointer inline-flex items-center gap-1.5">
+              <span>☁️</span> Subir fotos a Google Drive
+              <input type="file" accept="image/*" multiple onchange="handleProductImagesUpload(event)" class="hidden" />
+            </label>
+            <span class="text-[10.5px] text-gray-500">Se comprimen y guardan en tu Drive.</span>
+          </div>
+
+          <!-- Galería de miniaturas cargadas -->
+          <div id="prod-images-preview-list" class="flex flex-wrap gap-2 pt-1"></div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeProductFormModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100">Cancelar</button>
+          <button type="submit" id="btn-save-product" class="bg-[#FB7701] hover:bg-[#E56600] text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow">Guardar Producto</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 4: Confirmación genérica -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-[340px] p-5 text-center shadow-2xl animate-slide-up">
+      <p id="confirm-modal-msg" class="text-sm font-bold text-gray-800 mb-5"></p>
+      <div class="flex items-center justify-center gap-2.5">
+        <button onclick="closeConfirmModal()" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200">Cancelar</button>
+        <button id="confirm-modal-ok" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-red-600 text-white hover:bg-red-700">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast global -->
+  <div id="global-toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[60] bg-gray-900/95 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl max-w-[90%] text-center"></div>
+
+  <script>
+    /* =========================================================================
+       CLAVES DE LOCALSTORAGE, CONTRASEÑA Y DATOS POR DEFECTO
+    ========================================================================= */
+    const LS_KEYS = {
+      PRODUCTS: 'velas_products_v3',
+      SETTINGS: 'temu_store_settings_v2',
+      ORDERS: 'temu_store_orders_v2',
+      CART: 'temu_store_cart_v2',
+      ADMIN_KEY: 'temu_admin_key_v3'
+    };
+
+    const WHATSAPP_NUMBER = '51994994994'; // 51 = Perú
+
+    // Pega aquí la URL de tu Apps Script (termina en /exec)
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbwjk9uCfFu0Ps7ytL_GVLqkU0YlNF_agY-0Z9P-W-uS9Zh6EcfkC6Se-KBxckHuBcu_/exec';
+
+    const DEFAULT_SETTINGS = {
+      storeName: 'Velas Karoline',
+      searchPlaceholder: 'Buscar productos...',
+      freeShippingText: 'Envío gratis',
+      returnGuaranteeText: 'Devolución si el artículo está dañado',
+      promoToastText: '¡S/ 5.49 de dto. adicional!',
+      timerHours: 12
+    };
+
+    const DEFAULT_PRODUCTS = [];
+
+    /* =========================================================================
+       ESTADO GLOBAL
+    ========================================================================= */
+    let products = [];
+    let settings = {};
+    let orders = [];
+    let cart = [];
+    let isAdminLoggedIn = false;
+    let gasUrl = '';
+    let syncStatus = 'local'; // 'local' | 'syncing' | 'connected' | 'error'
+
+    let selectedQuickCategory = 'Todos';
+    let selectedSidebarCategory = '';
+    let searchQuery = '';
+    let activeProduct = null;
+    let activeImageIndex = 0;
+    let detailQuantity = 1;
+    let countdownSeconds = 12 * 3600 - 8;
+    let toastTimer = null;
+    let pendingConfirmAction = null;
+    let modalProductImages = []; // Array temporal de URLs en el modal de producto
+
+    /* =========================================================================
+       CARGA Y GUARDADO LOCALSTORAGE
+    ========================================================================= */
+    function loadAllData() {
+      try {
+        products = JSON.parse(localStorage.getItem(LS_KEYS.PRODUCTS)) || JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+        settings = JSON.parse(localStorage.getItem(LS_KEYS.SETTINGS)) || { ...DEFAULT_SETTINGS };
+        orders = JSON.parse(localStorage.getItem(LS_KEYS.ORDERS)) || [];
+        cart = JSON.parse(localStorage.getItem(LS_KEYS.CART)) || [];
+        isAdminLoggedIn = !!sessionStorage.getItem(LS_KEYS.ADMIN_KEY);
+        gasUrl = GAS_URL.trim();
+      } catch (e) {
+        products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+        settings = { ...DEFAULT_SETTINGS };
+        orders = [];
+        cart = [];
+        isAdminLoggedIn = false;
+        gasUrl = '';
+      }
+      fixProductImages();
+      countdownSeconds = (Number(settings.timerHours) || 12) * 3600 - 8;
+    }
+
+    function saveProductsLS() { localStorage.setItem(LS_KEYS.PRODUCTS, JSON.stringify(products)); }
+    function saveSettingsLS() { localStorage.setItem(LS_KEYS.SETTINGS, JSON.stringify(settings)); }
+    function saveOrdersLS() { localStorage.setItem(LS_KEYS.ORDERS, JSON.stringify(orders)); }
+    function saveCartLS() { localStorage.setItem(LS_KEYS.CART, JSON.stringify(cart)); }
+
+    /* =========================================================================
+       INICIALIZACIÓN
+    ========================================================================= */
+    window.onload = function () {
+      loadAllData();
+      applySettingsToUI();
+      updateAdminHeaderButton();
+      renderQuickCategories();
+      renderHomeGrid();
+      updateCartBadges();
+      startCountdownTimer();
+
+      const hideLoader = () => document.getElementById('app-loader').remove();
+      if (gasUrl) {
+        syncFromGoogleSheets(false).finally(hideLoader);
+      } else {
+        setSyncStatus('local', 'Modo Local');
+        hideLoader();
+      }
+    };
+
+    function setSyncStatus(state, label) {
+      syncStatus = state;
+      const storePill = document.getElementById('store-sync-pill');
+      const storeDot = document.getElementById('store-sync-dot');
+      const storeText = document.getElementById('store-sync-text');
+      const adminBadge = document.getElementById('admin-sync-badge');
+      const googleStatus = document.getElementById('google-conn-status');
+
+      storePill.classList.remove('hidden');
+      storeText.textContent = label;
+      adminBadge.textContent = label;
+      googleStatus.textContent = label;
+
+      const styles = {
+        connected: { dot: 'bg-green-500', pill: 'bg-green-50 text-green-700', admin: 'bg-green-900/60 text-green-300' },
+        syncing:   { dot: 'bg-amber-400 animate-pulse', pill: 'bg-amber-50 text-amber-700', admin: 'bg-amber-900/60 text-amber-300' },
+        error:     { dot: 'bg-red-500', pill: 'bg-red-50 text-red-700', admin: 'bg-red-900/60 text-red-300' },
+        local:     { dot: 'bg-gray-400', pill: 'bg-gray-100 text-gray-600', admin: 'bg-gray-800 text-gray-300' }
+      }[state] || { dot: 'bg-gray-400', pill: 'bg-gray-100 text-gray-600', admin: 'bg-gray-800 text-gray-300' };
+
+      storeDot.className = `w-1.5 h-1.5 rounded-full ${styles.dot}`;
+      storePill.className = `inline-flex items-center gap-1 text-[9.5px] font-bold px-2 py-0.5 rounded-full shrink-0 ${styles.pill}`;
+      adminBadge.className = `text-[10px] font-bold px-2 py-0.5 rounded-full ${styles.admin}`;
+      googleStatus.className = `text-xs font-bold px-3 py-1 rounded-full ${styles.pill}`;
+    }
+
+    /* =========================================================================
+       API HELPER: GOOGLE APPS SCRIPT (GET & POST text/plain)
+    ========================================================================= */
+    async function gasPost(payload) {
+      if (!gasUrl) return { ok: false, offline: true };
+      const key = sessionStorage.getItem(LS_KEYS.ADMIN_KEY) || '';
+      const isOrder = payload.action === 'saveOrder';
+      const res = await fetch(gasUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(isOrder ? payload : { key, ...payload }),
+        keepalive: isOrder
+      });
+      const data = await res.json();
+      if (data.error === 'No autorizado' && payload.action !== 'login') {
+        logoutAdmin();
+        showToast('Vuelve a iniciar sesión');
+        throw new Error(data.error);
+      }
+      return data;
+    }
+
+    async function gasGet(action = 'getAll') {
+      if (!gasUrl) return { ok: false, offline: true };
+      const sep = gasUrl.includes('?') ? '&' : '?';
+      const res = await fetch(`${gasUrl}${sep}action=${encodeURIComponent(action)}&_t=${Date.now()}`, { signal: AbortSignal.timeout(15000) });
+      return await res.json();
+    }
+
+    async function syncFromGoogleSheets(showFeedback = true) {
+      if (!gasUrl) {
+        if (showFeedback) showToast('Configura primero la URL de Google Apps Script');
+        return;
+      }
+      setSyncStatus('syncing', 'Sincronizando...');
+      try {
+        const data = await gasGet('getAll');
+        if (!data || !data.ok) throw new Error(data?.error || 'Respuesta inválida');
+
+        if (Array.isArray(data.products)) {
+          products = data.products;
+          fixProductImages();
+          saveProductsLS();
+        }
+        const res = isAdminLoggedIn ? await gasPost({ action: 'getOrders' }) : null;
+        if (res && res.ok) {
+          orders = res.orders;
+          saveOrdersLS();
+        }
+        if (data.config && Object.keys(data.config).length > 0) {
+          settings = { ...DEFAULT_SETTINGS, ...data.config };
+          countdownSeconds = (Number(settings.timerHours) || 12) * 3600 - 8;
+          saveSettingsLS();
+        }
+
+        applySettingsToUI();
+        renderQuickCategories();
+        renderHomeGrid();
+        renderAdminDashboard();
+        renderAdminProducts();
+        renderAdminOrders();
+        populateSettingsForm();
+
+        setSyncStatus('connected', 'Sheets conectado');
+        if (showFeedback) showToast('✓ Sincronizado con Google Sheets');
+      } catch (err) {
+        setSyncStatus('error', 'Error Sheets');
+        if (showFeedback) showToast('Error al leer Google Sheets. Usando caché local.');
+      }
+    }
+
+    async function testGoogleConnection() {
+      if (!gasUrl) { showToast('Falta pegar la URL en index.html'); return; }
+      setSyncStatus('syncing', 'Probando...');
+      try {
+        const res = await gasGet('ping');
+        if (res && res.ok) {
+          setSyncStatus('connected', 'Sheets conectado');
+          showToast('✓ ¡Conexión exitosa con Google Sheets y Drive!');
+        } else {
+          throw new Error(res?.error || 'Sin respuesta');
+        }
+      } catch (e) {
+        setSyncStatus('error', 'Error conexión');
+        showToast('No se pudo conectar. Verifica que la URL termine en /exec y tenga acceso público.');
+      }
+    }
+
+    async function pushAllToGoogleSheets() {
+      if (!gasUrl) { showToast('Configura primero la URL de Apps Script'); return; }
+      if (!products.length) { showToast('No hay productos para subir'); return; }
+      setSyncStatus('syncing', 'Subiendo...');
+      try {
+        const res = await gasPost({ action: 'syncAll', products, config: settings });
+        if (res && res.ok) {
+          setSyncStatus('connected', 'Sheets conectado');
+          showToast('✓ Catálogo y configuración subidos a Google Sheets');
+        } else {
+          throw new Error(res?.error || 'Error');
+        }
+      } catch (e) {
+        setSyncStatus('error', 'Error al subir');
+        showToast('Error al subir el catálogo a Sheets');
+      }
+    }
+
+    /* =========================================================================
+       TEMPORIZADOR Y UTILIDADES
+    ========================================================================= */
+    function startCountdownTimer() {
+      setInterval(() => {
+        if (countdownSeconds > 0) countdownSeconds--;
+        const h = String(Math.floor(countdownSeconds / 3600)).padStart(2, '0');
+        const m = String(Math.floor((countdownSeconds % 3600) / 60)).padStart(2, '0');
+        const s = String(countdownSeconds % 60).padStart(2, '0');
+        const str = `${h}:${m}:${s}`;
+        document.querySelectorAll('.countdown-text').forEach(el => el.textContent = str);
+      }, 1000);
+    }
+
+    function applySettingsToUI() {
+      if (/temu|mi tienda/i.test(settings.storeName)) settings.storeName = DEFAULT_SETTINGS.storeName;
+      document.title = `${settings.storeName} - Tienda & Admin`;
+      document.getElementById('store-brand-title').textContent = settings.storeName;
+      document.getElementById('admin-header-store-name').textContent = settings.storeName;
+      document.getElementById('search-input').placeholder = settings.searchPlaceholder;
+      document.getElementById('banner-free-shipping').textContent = settings.freeShippingText;
+      document.getElementById('banner-return-guarantee').textContent = settings.returnGuaranteeText;
+      document.getElementById('detail-promo-text').textContent = settings.promoToastText;
+    }
+
+    function updateAdminHeaderButton() {
+      document.getElementById('header-admin-label').textContent = isAdminLoggedIn ? 'Panel Admin' : 'Admin';
+    }
+
+    function calcDiscount(price, original) {
+      if (!original || original <= price) return 0;
+      return Math.round(((original - price) / original) * 100);
+    }
+
+    function formatPriceParts(val) {
+      const [intPart, decPart] = Number(val || 0).toFixed(2).split('.');
+      return { intPart, decPart };
+    }
+
+    // Convierte cualquier enlace de Google Drive en uno que se pueda mostrar como imagen
+    function toImageUrl(url) {
+      const m = String(url).match(/drive\.google\.com\/(?:file\/d\/|(?:thumbnail|open|uc)\?(?:[^#]*&)?id=)([\w-]+)/);
+      return m ? `https://lh3.googleusercontent.com/d/${m[1]}=w1000` : url;
+    }
+
+    function fixProductImages() {
+      products.forEach(p => { p.images = (Array.isArray(p.images) ? p.images : []).map(toImageUrl); });
+    }
+
+    function getFallbackImg(text) {
+      return `https://placehold.co/400x400/f3f4f6/9ca3af?text=${encodeURIComponent((text || 'Producto').slice(0, 18))}`;
+    }
+
+    /* =========================================================================
+       LOGIN Y CAMBIO ENTRE PLATAFORMAS
+    ========================================================================= */
+    function handleAdminButtonClick() {
+      if (isAdminLoggedIn) openAdminPlatform();
+      else openAdminLoginModal();
+    }
+
+    function openAdminLoginModal() {
+      document.getElementById('admin-password-input').value = '';
+      document.getElementById('admin-login-error').classList.add('hidden');
+      document.getElementById('admin-login-modal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('admin-password-input').focus(), 80);
+    }
+
+    function closeAdminLoginModal() {
+      document.getElementById('admin-login-modal').classList.add('hidden');
+    }
+
+    function togglePasswordVisibility() {
+      const input = document.getElementById('admin-password-input');
+      const icon = document.getElementById('toggle-pass-icon');
+      input.type = input.type === 'password' ? 'text' : 'password';
+      icon.textContent = input.type === 'password' ? '👁️' : '🙈';
+    }
+
+    async function submitAdminLogin(e) {
+      e.preventDefault();
+      const val = document.getElementById('admin-password-input').value.trim();
+      const error = document.getElementById('admin-login-error');
+      error.classList.add('hidden');
+      try {
+        if (!gasUrl) throw new Error('Falta pegar la URL del Apps Script en index.html');
+        sessionStorage.setItem(LS_KEYS.ADMIN_KEY, val);
+        const res = await gasPost({ action: 'login' });
+        if (!res.ok) throw new Error('Contraseña incorrecta. Intenta nuevamente.');
+        isAdminLoggedIn = true;
+        updateAdminHeaderButton();
+        closeAdminLoginModal();
+        openAdminPlatform();
+        showToast('✓ Sesión de administrador iniciada');
+        syncFromGoogleSheets(false);
+      } catch (err) {
+        sessionStorage.removeItem(LS_KEYS.ADMIN_KEY);
+        error.textContent = err.message;
+        error.classList.remove('hidden');
+      }
+    }
+
+    function logoutAdmin() {
+      isAdminLoggedIn = false;
+      sessionStorage.removeItem(LS_KEYS.ADMIN_KEY);
+      updateAdminHeaderButton();
+      openStorePlatform();
+      showToast('Sesión cerrada');
+    }
+
+    function openAdminPlatform() {
+      document.getElementById('platform-store').classList.add('hidden');
+      document.getElementById('platform-admin').classList.remove('hidden');
+      switchAdminTab('dashboard');
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function openStorePlatform() {
+      document.getElementById('platform-admin').classList.add('hidden');
+      document.getElementById('platform-store').classList.remove('hidden');
+      applySettingsToUI();
+      renderQuickCategories();
+      renderHomeGrid();
+      updateCartBadges();
+      switchStoreTab('home');
+    }
+
+    /* =========================================================================
+       TIENDA: NAVEGACIÓN, BÚSQUEDA Y PRODUCTOS
+    ========================================================================= */
+    function switchStoreTab(tab) {
+      ['home', 'detail', 'categories', 'cart', 'profile'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.add('hidden');
+      });
+      document.getElementById(`view-${tab}`).classList.remove('hidden');
+
+      document.getElementById('store-bottom-nav').classList.toggle('hidden', tab === 'detail');
+
+      document.querySelectorAll('.store-nav-btn').forEach(btn => {
+        btn.classList.remove('text-[#D92027]');
+        btn.classList.add('text-gray-600');
+      });
+      const activeBtn = document.getElementById(`nav-${tab}`);
+      if (activeBtn) {
+        activeBtn.classList.remove('text-gray-600');
+        activeBtn.classList.add('text-[#D92027]');
+      }
+
+      if (tab === 'cart') renderCart();
+      if (tab === 'categories') renderCategoriesView();
+      if (tab === 'profile') renderProfileOrders();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function getUniqueCategories() {
+      return [...new Set(products.map(p => p.category).filter(Boolean))];
+    }
+
+    function renderQuickCategories() {
+      const cats = ['Todos', ...getUniqueCategories()];
+      if (!cats.includes(selectedQuickCategory)) selectedQuickCategory = 'Todos';
+      document.getElementById('quick-categories').innerHTML = cats.map(cat => {
+        const active = cat === selectedQuickCategory;
+        return `
+          <button onclick="filterByCategory('${cat.replace(/'/g, "\\'")}')" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition ${active ? 'bg-black text-white' : 'bg-[#F5F5F5] text-gray-700 hover:bg-gray-200'}">
+            ${cat}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function filterByCategory(cat) {
+      selectedQuickCategory = cat;
+      renderQuickCategories();
+      renderHomeGrid();
+    }
+
+    function handleSearch(val) {
+      searchQuery = val.trim().toLowerCase();
+      document.getElementById('clear-search-btn').classList.toggle('hidden', !searchQuery);
+      renderHomeGrid();
+    }
+
+    function clearSearch() {
+      document.getElementById('search-input').value = '';
+      handleSearch('');
+    }
+
+    function triggerSearchFocus() {
+      document.getElementById('search-input').focus();
+    }
+
+    function renderHomeGrid() {
+      const grid = document.getElementById('home-product-grid');
+      const empty = document.getElementById('empty-search-state');
+      const filtered = products.filter(p => {
+        const matchCat = selectedQuickCategory === 'Todos' || p.category === selectedQuickCategory;
+        const matchSearch = !searchQuery ||
+          p.title.toLowerCase().includes(searchQuery) ||
+          (p.category && p.category.toLowerCase().includes(searchQuery)) ||
+          (p.brand && p.brand.toLowerCase().includes(searchQuery));
+        return matchCat && matchSearch;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      grid.innerHTML = filtered.map(p => {
+        const { intPart, decPart } = formatPriceParts(p.price);
+        const dto = calcDiscount(p.price, p.originalPrice);
+        const imgUrl = (p.images && p.images[0]) ? p.images[0] : getFallbackImg(p.title);
+        const badgeColor = (p.badge === 'ÚLTIMO DÍA') ? 'bg-[#FB7701]' : 'bg-[#D92027]';
+        const badgeHtml = p.badge
+          ? `<span class="inline-block ${badgeColor} text-white text-[9.5px] font-bold px-1.5 py-0.5 rounded-sm mr-1 align-middle">${p.badge}</span>`
+          : '';
+
+        return `
+          <article onclick="openProductDetail('${p.id}')" class="bg-white rounded-xl overflow-hidden shadow-sm flex flex-col cursor-pointer active:opacity-95 transition">
+            <div class="relative w-full aspect-square bg-gray-100 overflow-hidden">
+              <img src="${imgUrl}" alt="${p.title}" onerror="this.src='${getFallbackImg(p.title)}'" class="w-full h-full object-cover" loading="lazy" />
+              ${dto > 0 ? `<span class="absolute top-1.5 left-1.5 bg-[#FB7701] text-white text-[9.5px] font-extrabold px-1.5 py-0.5 rounded">-${dto}%</span>` : ''}
+            </div>
+            <div class="p-2 flex flex-col flex-1 justify-between">
+              <div>
+                <h3 class="text-[12px] text-gray-800 leading-snug line-clamp-2 font-medium">${badgeHtml}${p.title}</h3>
+                <div class="flex items-center gap-1 mt-1 text-[10.5px] text-gray-600">
+                  <span class="text-black text-[10px]">★ ${Number(p.rating || 4.8).toFixed(1)}</span>
+                  <span class="text-[#FB7701]">🔥</span>
+                  <span class="truncate">${p.salesText || 'Nuevo'}</span>
+                </div>
+              </div>
+              <div class="mt-2">
+                <div class="flex items-end justify-between gap-1">
+                  <div class="leading-none">
+                    ${p.originalPrice > p.price ? `<span class="text-[10px] text-gray-400 line-through block mb-0.5">S/ ${Number(p.originalPrice).toFixed(2)}</span>` : ''}
+                    <div class="flex items-baseline text-[#FB7701]">
+                      <span class="text-[10px] font-bold mr-0.5">S/</span>
+                      <span class="text-[16px] font-black">${intPart}</span>
+                      <span class="text-[10.5px] font-bold">.${decPart}</span>
+                    </div>
+                  </div>
+                  <button onclick="event.stopPropagation(); addToCart('${p.id}', 1);" class="w-8 h-7 rounded-full border border-gray-800 flex items-center justify-center text-gray-900 hover:border-[#FB7701] hover:text-[#FB7701] active:scale-90 transition shrink-0" aria-label="Agregar">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M12 8v4m-2-2h4"/></svg>
+                  </button>
+                </div>
+                ${p.brand ? `<span class="inline-block mt-1.5 bg-blue-50 text-gray-700 text-[9.5px] font-semibold px-1.5 py-0.5 rounded-sm">Marca: ${p.brand}</span>` : ''}
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    /* =========================================================================
+       TIENDA: DETALLE DE PRODUCTO (CON SWIPE TÁCTIL EN GALERÍA)
+    ========================================================================= */
+    let touchStartX = 0;
+
+    function openProductDetail(productId) {
+      activeProduct = products.find(p => p.id === productId);
+      if (!activeProduct) return;
+      activeImageIndex = 0;
+      detailQuantity = 1;
+      document.getElementById('detail-promo-toast').classList.remove('hidden');
+      renderProductDetail();
+      switchStoreTab('detail');
+    }
+
+    function renderProductDetail() {
+      const p = activeProduct;
+      const imgs = (p.images && p.images.length) ? p.images : [getFallbackImg(p.title)];
+      const { intPart, decPart } = formatPriceParts(p.price);
+      const dto = calcDiscount(p.price, p.originalPrice);
+      const savings = Math.max(0, p.originalPrice - p.price).toFixed(2);
+
+      document.getElementById('detail-content').innerHTML = `
+        <div id="detail-gallery-box" class="relative w-full aspect-square bg-black overflow-hidden select-none">
+          <img id="detail-main-img" src="${imgs[activeImageIndex]}" onerror="this.src='${getFallbackImg(p.title)}'" class="w-full h-full object-cover" />
+          <div class="absolute top-3 left-3 right-3 flex items-center justify-between">
+            <button onclick="switchStoreTab('home')" class="w-9 h-9 rounded-full bg-black/50 text-white flex items-center justify-center backdrop-blur-sm">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            </button>
+            <button onclick="switchStoreTab('cart')" class="w-9 h-9 rounded-full bg-black/50 text-white flex items-center justify-center backdrop-blur-sm">🛒</button>
+          </div>
+          ${imgs.length > 1 ? `
+            <button onclick="changeDetailImage(-1)" class="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/45 text-white text-lg">‹</button>
+            <button onclick="changeDetailImage(1)" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/45 text-white text-lg">›</button>
+          ` : ''}
+          <div class="absolute bottom-3 right-3 bg-black/60 text-white text-xs font-semibold px-2.5 py-0.5 rounded-full">
+            <span id="detail-img-counter">${activeImageIndex + 1}/${imgs.length}</span>
+          </div>
+        </div>
+
+        <div class="bg-[#FFF5EB] px-3.5 py-2.5 flex items-center gap-1.5 text-[#0A8800] font-extrabold text-xs">
+          <span>✓</span> ${settings.freeShippingText.toUpperCase()}
+        </div>
+
+        <div class="bg-white px-3.5 pt-3 pb-4">
+          <h1 class="text-[15px] font-bold text-gray-900 leading-snug">${p.title}</h1>
+          <div class="flex items-center gap-1.5 mt-1.5 text-xs text-gray-700">
+            <span class="font-bold text-black">${Number(p.rating || 4.8).toFixed(1)} ★</span>
+            <span class="text-gray-300">|</span>
+            <span>${p.salesText || '1K+ ventas'}</span>
+            ${p.brand ? `<span class="text-gray-300">|</span><span class="font-semibold">${p.brand}</span>` : ''}
+          </div>
+
+          <div class="mt-3">
+            <div class="flex items-baseline gap-1.5 text-[#FB7701]">
+              <span class="text-base">⏰</span>
+              <span class="text-base font-black">ÚLTIMO DÍA</span>
+              <span class="text-xs font-bold">S/</span>
+              <span class="text-2xl font-black leading-none">${intPart}</span>
+              <span class="text-sm font-extrabold">.${decPart}</span>
+            </div>
+            <div class="flex items-center gap-1.5 mt-1.5">
+              <span class="border border-[#FB7701] text-[#FB7701] text-xs font-bold px-1.5 py-0.5 rounded">S/ ${savings} DE DTO.</span>
+              <span class="countdown-text bg-[#FB7701] text-white text-xs font-extrabold px-2 py-0.5 rounded">11:59:52</span>
+            </div>
+            <div class="flex items-center gap-2 mt-2 text-xs">
+              <span class="text-gray-400 line-through">S/ ${Number(p.originalPrice).toFixed(2)}</span>
+              ${dto > 0 ? `<span class="border border-orange-300 bg-orange-50 text-[#FB7701] font-extrabold px-1.5 py-0.5 rounded text-[11px]">${dto}% DTO.</span>` : ''}
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-gray-100 flex items-center gap-3">
+            <img src="${imgs[0]}" onerror="this.src='${getFallbackImg(p.title)}'" class="w-14 h-14 rounded-lg object-cover border border-gray-200 shrink-0" />
+            <div class="flex-1 min-w-0">
+              <p class="text-xs font-bold text-gray-900 truncate">Variante: ${p.variant || 'Estándar'}</p>
+              <div class="flex items-center justify-between mt-2 gap-2">
+                <div class="flex items-center border border-gray-300 rounded-md h-8">
+                  <button onclick="updateDetailQty(-1)" class="w-8 h-full font-bold text-gray-700">−</button>
+                  <input id="detail-qty-val" type="number" inputmode="numeric" min="1" max="999" value="${detailQuantity}" aria-label="Cantidad" onfocus="this.select()" oninput="detailQuantity = parseQty(this.value)" onblur="this.value = detailQuantity" class="w-12 h-full text-center text-xs font-bold outline-none border-x border-gray-200" />
+                  <button onclick="updateDetailQty(1)" class="w-8 h-full font-bold text-gray-700">+</button>
+                </div>
+                <button onclick="addToCart('${p.id}', detailQuantity)" class="flex-1 bg-[#FB7701] hover:bg-[#E56600] text-white font-bold text-xs py-2 px-3 rounded-full shadow-sm">
+                  Añadir al carrito
+                </button>
+              </div>
+            </div>
+          </div>
+
+          ${p.description ? `
+            <div class="mt-4 pt-3 border-t border-gray-100">
+              <h3 class="text-xs font-extrabold text-gray-900 mb-1">Descripción</h3>
+              <p class="text-xs text-gray-600 leading-relaxed">${p.description}</p>
+            </div>
+          ` : ''}
+        </div>
+      `;
+
+      // Soporte táctil swipe en galería
+      const gallery = document.getElementById('detail-gallery-box');
+      gallery.addEventListener('touchstart', e => { touchStartX = e.changedTouches[0].screenX; }, { passive: true });
+      gallery.addEventListener('touchend', e => {
+        const diff = e.changedTouches[0].screenX - touchStartX;
+        if (Math.abs(diff) > 40) changeDetailImage(diff < 0 ? 1 : -1);
+      }, { passive: true });
+
+      document.getElementById('detail-bottom-bar').innerHTML = `
+        <div class="leading-tight shrink-0">
+          <span class="text-xs text-gray-400 line-through block">S/ ${Number(p.originalPrice).toFixed(2)}</span>
+          <div class="flex items-baseline text-gray-900">
+            <span class="text-[11px] font-bold mr-0.5">S/</span>
+            <span class="text-xl font-black">${intPart}</span>
+            <span class="text-xs font-bold">.${decPart}</span>
+          </div>
+        </div>
+        <button onclick="addToCart('${p.id}', detailQuantity)" class="flex-1 bg-[#FB7701] hover:bg-[#E56600] text-white font-extrabold text-xs py-3 px-4 rounded-full shadow-md text-center">
+          ¡Agrega ya! (${dto}% DTO.)
+        </button>
+      `;
+    }
+
+    function changeDetailImage(delta) {
+      if (!activeProduct || !activeProduct.images || activeProduct.images.length < 2) return;
+      const total = activeProduct.images.length;
+      activeImageIndex = (activeImageIndex + delta + total) % total;
+      document.getElementById('detail-main-img').src = activeProduct.images[activeImageIndex];
+      document.getElementById('detail-img-counter').textContent = `${activeImageIndex + 1}/${total}`;
+    }
+
+    function updateDetailQty(delta) {
+      detailQuantity = parseQty(detailQuantity + delta);
+      document.getElementById('detail-qty-val').value = detailQuantity;
+    }
+
+    function dismissDetailToast() {
+      document.getElementById('detail-promo-toast').classList.add('hidden');
+    }
+
+    /* =========================================================================
+       TIENDA: CATEGORÍAS Y PERFIL
+    ========================================================================= */
+    function renderCategoriesView() {
+      const cats = getUniqueCategories();
+      if (!cats.includes(selectedSidebarCategory)) selectedSidebarCategory = cats[0] || '';
+      document.getElementById('cat-sidebar').innerHTML = cats.map(cat => `
+        <button onclick="selectedSidebarCategory='${cat.replace(/'/g, "\\'")}'; renderCategoriesView();" class="w-full py-3.5 px-2 text-xs text-center border-l-4 ${cat === selectedSidebarCategory ? 'bg-white text-[#FB7701] font-extrabold border-[#FB7701]' : 'text-gray-600 border-transparent'}">
+          ${cat}
+        </button>
+      `).join('');
+
+      const list = products.filter(p => p.category === selectedSidebarCategory);
+      document.getElementById('cat-panel').innerHTML = `
+        <h2 class="text-sm font-extrabold text-gray-900 mb-3">${selectedSidebarCategory || 'Sin categorías'}</h2>
+        <div class="grid grid-cols-2 gap-2">
+          ${list.map(p => `
+            <div onclick="openProductDetail('${p.id}')" class="bg-[#F9F9F9] rounded-xl p-2 cursor-pointer border border-gray-100">
+              <img src="${(p.images && p.images[0]) || getFallbackImg(p.title)}" onerror="this.src='${getFallbackImg(p.title)}'" class="w-full aspect-square object-cover rounded-lg mb-1.5" />
+              <p class="text-[11px] font-semibold text-gray-800 line-clamp-1">${p.title}</p>
+              <p class="text-xs font-black text-[#FB7701] mt-0.5">S/ ${Number(p.price).toFixed(2)}</p>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderProfileOrders() {
+      const box = document.getElementById('profile-orders-list');
+      if (orders.length === 0) {
+        box.innerHTML = '<p class="text-gray-500 text-center py-4">Aún no has realizado pedidos.</p>';
+        return;
+      }
+      box.innerHTML = orders.slice(0, 6).map(o => `
+        <div class="border border-gray-100 rounded-xl p-3 bg-gray-50 flex items-center justify-between">
+          <div>
+            <p class="font-bold text-gray-900">${o.id}</p>
+            <p class="text-[11px] text-gray-500">${o.date} • ${o.items.length} prod.</p>
+          </div>
+          <div class="text-right">
+            <p class="font-black text-[#FB7701]">S/ ${Number(o.total).toFixed(2)}</p>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-[#FB7701]">${o.status}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    /* =========================================================================
+       TIENDA: CARRITO Y CHECKOUT (GUARDA EN GOOGLE SHEETS)
+    ========================================================================= */
+    function addToCart(productId, qty = 1) {
+      const existing = cart.find(i => i.productId === productId);
+      if (existing) {
+        existing.quantity += qty;
+        existing.selected = true;
+      } else {
+        cart.push({ productId, quantity: qty, selected: true });
+      }
+      saveCartLS();
+      updateCartBadges();
+      showToast('✓ Añadido al carrito');
+    }
+
+    function updateCartBadges() {
+      const total = cart.reduce((s, i) => s + i.quantity, 0);
+      ['nav-cart-badge', 'detail-floating-cart-badge'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.textContent = total;
+          el.classList.toggle('hidden', total === 0);
+        }
+      });
+      const hc = document.getElementById('cart-header-count');
+      if (hc) hc.textContent = `(${total})`;
+    }
+
+    function renderCart() {
+      const container = document.getElementById('cart-items-container');
+      const bar = document.getElementById('cart-checkout-bar');
+
+      cart = cart.filter(i => products.some(p => p.id === i.productId));
+      saveCartLS();
+      updateCartBadges();
+
+      if (cart.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl p-8 text-center shadow-sm mt-4">
+            <div class="text-5xl mb-3">🛒</div>
+            <h3 class="text-base font-extrabold text-gray-900">Tu carrito está vacío</h3>
+            <button onclick="switchStoreTab('home')" class="mt-4 bg-[#FB7701] text-white font-bold text-xs px-6 py-2.5 rounded-full">Explorar tienda</button>
+          </div>
+        `;
+        bar.classList.add('hidden');
+        return;
+      }
+
+      bar.classList.remove('hidden');
+      container.innerHTML = cart.map(item => {
+        const p = products.find(prod => prod.id === item.productId);
+        if (!p) return '';
+        return `
+          <div class="bg-white rounded-xl p-3 shadow-sm flex items-center gap-2.5">
+            <input type="checkbox" ${item.selected ? 'checked' : ''} onchange="toggleCartItem('${p.id}')" class="w-4 h-4 accent-[#FB7701]" />
+            <img onclick="openProductDetail('${p.id}')" src="${(p.images && p.images[0]) || getFallbackImg(p.title)}" onerror="this.src='${getFallbackImg(p.title)}'" class="w-16 h-16 rounded-lg object-cover shrink-0 cursor-pointer" />
+            <div class="flex-1 min-w-0">
+              <div class="flex items-start justify-between gap-1">
+                <h4 class="text-xs font-semibold text-gray-800 line-clamp-2">${p.title}</h4>
+                <button onclick="removeFromCart('${p.id}')" class="text-gray-400 hover:text-red-500 text-xs p-0.5">✕</button>
+              </div>
+              <div class="flex items-center justify-between mt-2">
+                <span class="text-sm font-black text-[#FB7701]">S/ ${Number(p.price).toFixed(2)}</span>
+                <div class="flex items-center border border-gray-200 rounded-md h-7">
+                  <button onclick="updateCartQty('${p.id}', -1)" class="w-7 font-bold">−</button>
+                  <input type="number" inputmode="numeric" min="1" max="999" value="${item.quantity}" aria-label="Cantidad" onfocus="this.select()" oninput="setCartQty('${p.id}', this.value)" onblur="this.value = parseQty(this.value)" class="w-12 h-full text-center text-xs font-bold outline-none border-x border-gray-200" />
+                  <button onclick="updateCartQty('${p.id}', 1)" class="w-7 font-bold">+</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      renderCartBar();
+    }
+
+    function parseQty(value) {
+      return Math.min(999, Math.max(1, parseInt(value, 10) || 1));
+    }
+
+    function setCartQty(id, value) {
+      const item = cart.find(i => i.productId === id);
+      if (!item) return;
+      item.quantity = parseQty(value);
+      saveCartLS();
+      updateCartBadges();
+      renderCartBar();
+    }
+
+    function getSelectedOrder() {
+      const items = [];
+      let total = 0, savings = 0, count = 0;
+      cart.filter(i => i.selected).forEach(i => {
+        const p = products.find(prod => prod.id === i.productId);
+        if (!p) return;
+        items.push({ title: p.title, variant: p.variant || '', price: p.price, quantity: i.quantity });
+        total += p.price * i.quantity;
+        savings += Math.max(0, p.originalPrice - p.price) * i.quantity;
+        count += i.quantity;
+      });
+      return { items, total, savings, count };
+    }
+
+    function renderCartBar() {
+      const bar = document.getElementById('cart-checkout-bar');
+      const { total, savings, count } = getSelectedOrder();
+      bar.innerHTML = `
+        <div class="leading-tight">
+          <div class="flex items-baseline gap-1">
+            <span class="text-xs text-gray-600 font-semibold">Total:</span>
+            <span class="text-lg font-black text-[#FB7701]">S/ ${total.toFixed(2)}</span>
+          </div>
+          <p class="text-[10.5px] text-[#0A8800] font-bold">Ahorras S/ ${savings.toFixed(2)}</p>
+        </div>
+        <button onclick="sendOrderToWhatsApp()" class="bg-[#FB7701] hover:bg-[#E56600] text-white font-extrabold text-xs px-5 py-3 rounded-full shadow-md">
+          Realizar pedido (${count})
+        </button>
+      `;
+    }
+
+    function toggleCartItem(id) {
+      const item = cart.find(i => i.productId === id);
+      if (item) item.selected = !item.selected;
+      saveCartLS();
+      renderCart();
+    }
+
+    function updateCartQty(id, delta) {
+      const item = cart.find(i => i.productId === id);
+      if (!item) return;
+      item.quantity += delta;
+      if (item.quantity <= 0) cart = cart.filter(i => i.productId !== id);
+      saveCartLS();
+      renderCart();
+    }
+
+    function removeFromCart(id) {
+      cart = cart.filter(i => i.productId !== id);
+      saveCartLS();
+      renderCart();
+      showToast('Producto eliminado del carrito');
+    }
+
+    function buildWhatsAppUrl(order) {
+      const lines = order.items.map((it, i) =>
+        `${i + 1}. ${it.title}${it.variant ? ` (${it.variant})` : ''}\n` +
+        `   ${it.quantity} x S/ ${Number(it.price).toFixed(2)} = S/ ${(it.price * it.quantity).toFixed(2)}`
+      );
+      const message = [
+        `*Nuevo pedido ${order.id}*`,
+        '',
+        ...lines,
+        '',
+        `*Total: S/ ${Number(order.total).toFixed(2)}*`,
+        `Ahorro: S/ ${Number(order.savings).toFixed(2)}`,
+        '',
+        'Mi nombre y dirección de entrega:'
+      ].join('\n');
+      return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+    }
+
+    function sendOrderToWhatsApp() {
+      const { items, total, savings, count } = getSelectedOrder();
+      if (count === 0) { showToast('Selecciona al menos un producto'); return; }
+
+      const newOrder = {
+        id: 'ORD-' + Date.now().toString().slice(-6),
+        customerName: 'Pedido por WhatsApp',
+        customerPhone: 'ver chat',
+        customerAddress: '',
+        items, total, savings,
+        date: new Date().toLocaleString('es-PE'),
+        status: 'Pendiente'
+      };
+      const whatsappUrl = buildWhatsAppUrl(newOrder);
+      const whatsappWindow = window.open(whatsappUrl, '_blank');
+
+      orders.unshift(newOrder);
+      saveOrdersLS();
+      if (gasUrl) gasPost({ action: 'saveOrder', order: newOrder }).catch(() => {});
+
+      cart = cart.filter(i => !i.selected);
+      saveCartLS();
+      updateCartBadges();
+      renderCart();
+      // Si el navegador bloqueó la ventana nueva, se abre en la misma
+      if (!whatsappWindow) window.location.href = whatsappUrl;
+    }
+
+    /* =========================================================================
+       PANEL ADMIN: PESTAÑAS Y RESUMEN
+    ========================================================================= */
+    function switchAdminTab(tab) {
+      ['dashboard', 'products', 'orders', 'settings', 'google', 'backup'].forEach(t => {
+        document.getElementById(`admin-view-${t}`).classList.add('hidden');
+        const btn = document.getElementById(`admin-tab-${t}`);
+        btn.classList.remove('border-[#FB7701]', 'text-[#FB7701]', 'font-bold');
+        btn.classList.add('border-transparent', 'text-gray-600', 'font-semibold');
+      });
+
+      document.getElementById(`admin-view-${tab}`).classList.remove('hidden');
+      const activeBtn = document.getElementById(`admin-tab-${tab}`);
+      activeBtn.classList.remove('border-transparent', 'text-gray-600', 'font-semibold');
+      activeBtn.classList.add('border-[#FB7701]', 'text-[#FB7701]', 'font-bold');
+
+      if (tab === 'dashboard') renderAdminDashboard();
+      if (tab === 'products') renderAdminProducts();
+      if (tab === 'orders') renderAdminOrders();
+      if (tab === 'settings') populateSettingsForm();
+    }
+
+    function renderAdminDashboard() {
+      const totalRevenue = orders.reduce((s, o) => s + Number(o.total || 0), 0);
+      const statusLabel = gasUrl ? (syncStatus === 'connected' ? 'Conectado' : 'Configurado') : 'Solo Local';
+      const statusColor = gasUrl ? 'text-[#0A8800]' : 'text-gray-500';
+
+      document.getElementById('admin-metrics-grid').innerHTML = `
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
+          <p class="text-xs font-semibold text-gray-500">Total Productos</p>
+          <p class="text-2xl font-black text-gray-900 mt-1">${products.length}</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
+          <p class="text-xs font-semibold text-gray-500">Pedidos Recibidos</p>
+          <p class="text-2xl font-black text-[#FB7701] mt-1">${orders.length}</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
+          <p class="text-xs font-semibold text-gray-500">Ventas Totales</p>
+          <p class="text-2xl font-black text-[#0A8800] mt-1">S/ ${totalRevenue.toFixed(2)}</p>
+        </div>
+        <div onclick="switchAdminTab('google')" class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 cursor-pointer hover:border-[#FB7701] transition">
+          <p class="text-xs font-semibold text-gray-500">Google Sheets / Drive</p>
+          <p class="text-lg font-black ${statusColor} mt-1.5">${statusLabel}</p>
+        </div>
+      `;
+
+      const recentBox = document.getElementById('admin-recent-orders');
+      if (orders.length === 0) {
+        recentBox.innerHTML = '<p class="text-xs text-gray-500 py-4 text-center">No hay pedidos registrados todavía.</p>';
+        return;
+      }
+      recentBox.innerHTML = orders.slice(0, 5).map(o => `
+        <div class="flex items-center justify-between p-3 bg-gray-50 rounded-xl text-xs">
+          <div>
+            <p class="font-bold text-gray-900">${o.customerName} <span class="text-gray-400 font-normal">(${o.customerPhone})</span></p>
+            <p class="text-gray-500">${o.date} • ${o.items.length} artículo(s)</p>
+          </div>
+          <div class="text-right">
+            <p class="font-black text-[#FB7701]">S/ ${Number(o.total).toFixed(2)}</p>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-[#FB7701]">${o.status}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    /* =========================================================================
+       PANEL ADMIN: CRUD PRODUCTOS + SUBIDA DE IMÁGENES A GOOGLE DRIVE
+    ========================================================================= */
+    function renderAdminProducts() {
+      const q = (document.getElementById('admin-product-search').value || '').trim().toLowerCase();
+      const filtered = products.filter(p =>
+        !q || p.title.toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q) || (p.brand || '').toLowerCase().includes(q)
+      );
+
+      const tbody = document.getElementById('admin-products-tbody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-gray-500 text-xs">No se encontraron productos.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(p => {
+        const dto = calcDiscount(p.price, p.originalPrice);
+        const img = (p.images && p.images[0]) || getFallbackImg(p.title);
+        return `
+          <tr class="hover:bg-gray-50">
+            <td class="py-3 px-4">
+              <div class="flex items-center gap-3">
+                <img src="${img}" onerror="this.src='${getFallbackImg(p.title)}'" class="w-11 h-11 rounded-lg object-cover border border-gray-200 shrink-0" />
+                <div class="min-w-0 max-w-[220px]">
+                  <p class="font-bold text-gray-900 truncate">${p.title}</p>
+                  <p class="text-[11px] text-gray-500 truncate">${p.brand || 'Sin marca'} • ${(p.images || []).length} foto(s)</p>
+                </div>
+              </div>
+            </td>
+            <td class="py-3 px-3 text-xs font-semibold text-gray-600">${p.category}</td>
+            <td class="py-3 px-3">
+              <span class="font-black text-[#FB7701]">S/ ${Number(p.price).toFixed(2)}</span>
+              <span class="block text-[10px] text-gray-400 line-through">S/ ${Number(p.originalPrice).toFixed(2)}</span>
+            </td>
+            <td class="py-3 px-3">
+              <span class="text-xs font-bold bg-orange-50 text-[#FB7701] px-2 py-0.5 rounded-full">-${dto}%</span>
+            </td>
+            <td class="py-3 px-4 text-right whitespace-nowrap">
+              <button onclick="openProductFormModal('${p.id}')" class="text-xs font-bold text-blue-600 hover:bg-blue-50 px-2.5 py-1.5 rounded-lg mr-1">Editar</button>
+              <button onclick="askConfirm('¿Eliminar este producto de la tienda y Google Sheets?', () => deleteProduct('${p.id}'))" class="text-xs font-bold text-red-600 hover:bg-red-50 px-2.5 py-1.5 rounded-lg">Eliminar</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openProductFormModal(productId = null) {
+      const modal = document.getElementById('product-form-modal');
+      const titleEl = document.getElementById('product-modal-title');
+      document.getElementById('prod-manual-url').value = '';
+
+      if (productId) {
+        const p = products.find(item => item.id === productId);
+        if (!p) return;
+        titleEl.textContent = 'Editar Producto';
+        document.getElementById('prod-id').value = p.id;
+        document.getElementById('prod-title').value = p.title;
+        document.getElementById('prod-category').value = p.category || '';
+        document.getElementById('prod-brand').value = p.brand || '';
+        document.getElementById('prod-price').value = p.price;
+        document.getElementById('prod-originalPrice').value = p.originalPrice;
+        document.getElementById('prod-badge').value = p.badge || '';
+        document.getElementById('prod-variant').value = p.variant || '';
+        document.getElementById('prod-rating').value = p.rating || 4.8;
+        document.getElementById('prod-salesText').value = p.salesText || '';
+        document.getElementById('prod-description').value = p.description || '';
+        modalProductImages = Array.isArray(p.images) ? [...p.images] : [];
+      } else {
+        titleEl.textContent = 'Nuevo Producto';
+        document.getElementById('prod-id').value = '';
+        document.getElementById('prod-title').value = '';
+        document.getElementById('prod-category').value = 'Tecnología';
+        document.getElementById('prod-brand').value = '';
+        document.getElementById('prod-price').value = '';
+        document.getElementById('prod-originalPrice').value = '';
+        document.getElementById('prod-badge').value = 'Oferta';
+        document.getElementById('prod-variant').value = 'Estándar';
+        document.getElementById('prod-rating').value = '4.8';
+        document.getElementById('prod-salesText').value = '100+ ventas';
+        document.getElementById('prod-description').value = '';
+        modalProductImages = [];
+      }
+      renderModalImagesPreview();
+      modal.classList.remove('hidden');
+    }
+
+    function closeProductFormModal() {
+      document.getElementById('product-form-modal').classList.add('hidden');
+    }
+
+    function renderModalImagesPreview() {
+      const box = document.getElementById('prod-images-preview-list');
+      if (modalProductImages.length === 0) {
+        box.innerHTML = '<p class="text-[11px] text-gray-400">Sin imágenes agregadas aún.</p>';
+        return;
+      }
+      box.innerHTML = modalProductImages.map((url, idx) => `
+        <div class="relative w-16 h-16 rounded-lg overflow-hidden border border-gray-200 bg-white group">
+          <img src="${url}" onerror="this.src='https://placehold.co/100x100/f3f4f6/9ca3af?text=Img'" class="w-full h-full object-cover" />
+          <button type="button" onclick="removeModalImage(${idx})" class="absolute top-0.5 right-0.5 bg-black/70 text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function removeModalImage(idx) {
+      modalProductImages.splice(idx, 1);
+      renderModalImagesPreview();
+    }
+
+    function addManualImageUrl() {
+      const input = document.getElementById('prod-manual-url');
+      const url = input.value.trim();
+      if (!url) return;
+      modalProductImages.push(toImageUrl(url));
+      input.value = '';
+      renderModalImagesPreview();
+    }
+
+    // Comprime la imagen en Canvas antes de subirla a Google Drive para mayor velocidad
+    function compressImageToBase64(file, maxWidth = 1000, quality = 0.8) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width, h = img.height;
+            if (w > maxWidth) { h = Math.round((h * maxWidth) / w); w = maxWidth; }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            const dataUrl = canvas.toDataURL('image/jpeg', quality);
+            resolve({ dataUrl, base64: dataUrl.split(',')[1], mimeType: 'image/jpeg' });
+          };
+          img.onerror = reject;
+          img.src = ev.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleProductImagesUpload(e) {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      const statusEl = document.getElementById('upload-drive-status');
+      statusEl.classList.remove('hidden');
+      // No se puede guardar mientras las fotos se están subiendo
+      const saveBtn = document.getElementById('btn-save-product');
+      saveBtn.disabled = true;
+
+      for (let i = 0; i < files.length; i++) {
+        statusEl.textContent = `Procesando ${i + 1}/${files.length}...`;
+        try {
+          const compressed = await compressImageToBase64(files[i]);
+          if (gasUrl) {
+            statusEl.textContent = `Subiendo a Drive ${i + 1}/${files.length}...`;
+            const res = await gasPost({
+              action: 'uploadImage',
+              fileName: `prod_${Date.now()}_${i}.jpg`,
+              mimeType: compressed.mimeType,
+              base64: compressed.base64
+            });
+            if (res && res.ok && res.url) {
+              modalProductImages.push(toImageUrl(res.url));
+              showToast('✓ Imagen guardada en Google Drive');
+            } else {
+              throw new Error(res?.error || 'Error Drive');
+            }
+          } else {
+            // Respaldo offline si aún no configuró Apps Script
+            modalProductImages.push(compressed.dataUrl);
+            showToast('Imagen agregada en modo local (conecta Drive para subirla a la nube)');
+          }
+          renderModalImagesPreview();
+        } catch (err) {
+          showToast('No se subió la imagen: ' + err.message);
+        }
+      }
+
+      statusEl.classList.add('hidden');
+      saveBtn.disabled = false;
+      e.target.value = '';
+    }
+
+    async function saveProductForm(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btn-save-product');
+      btn.disabled = true;
+      btn.textContent = 'Guardando...';
+
+      const id = document.getElementById('prod-id').value;
+      const title = document.getElementById('prod-title').value.trim();
+      const data = {
+        id: id || ('prod-' + Date.now()),
+        title,
+        category: document.getElementById('prod-category').value.trim() || 'General',
+        brand: document.getElementById('prod-brand').value.trim(),
+        price: parseFloat(document.getElementById('prod-price').value) || 1,
+        originalPrice: parseFloat(document.getElementById('prod-originalPrice').value) || 1,
+        badge: document.getElementById('prod-badge').value,
+        variant: document.getElementById('prod-variant').value.trim() || 'Estándar',
+        rating: parseFloat(document.getElementById('prod-rating').value) || 4.8,
+        salesText: document.getElementById('prod-salesText').value.trim() || 'Nuevo',
+        description: document.getElementById('prod-description').value.trim(),
+        images: modalProductImages.length ? [...modalProductImages] : [getFallbackImg(title)]
+      };
+
+      if (id) {
+        const idx = products.findIndex(p => p.id === id);
+        if (idx !== -1) products[idx] = data;
+      } else {
+        products.unshift(data);
+      }
+      saveProductsLS();
+
+      if (gasUrl) {
+        try {
+          await gasPost({ action: 'saveProduct', product: data });
+          setSyncStatus('connected', 'Sheets conectado');
+        } catch (_) {
+          setSyncStatus('error', 'Error Sheets');
+        }
+      }
+
+      btn.disabled = false;
+      btn.textContent = 'Guardar Producto';
+      closeProductFormModal();
+      renderAdminProducts();
+      renderAdminDashboard();
+      showToast(id ? '✓ Producto actualizado' : '✓ Producto creado');
+    }
+
+    async function deleteProduct(id) {
+      products = products.filter(p => p.id !== id);
+      saveProductsLS();
+      renderAdminProducts();
+      renderAdminDashboard();
+
+      if (gasUrl) {
+        try {
+          await gasPost({ action: 'deleteProduct', id });
+        } catch (_) {}
+      }
+      showToast('Producto eliminado');
+    }
+
+    /* =========================================================================
+       PANEL ADMIN: CONFIGURACIÓN (SINCRONIZA CON PESTAÑA 'Config')
+    ========================================================================= */
+    function populateSettingsForm() {
+      document.getElementById('set-storeName').value = settings.storeName;
+      document.getElementById('set-searchPlaceholder').value = settings.searchPlaceholder;
+      document.getElementById('set-freeShippingText').value = settings.freeShippingText;
+      document.getElementById('set-returnGuaranteeText').value = settings.returnGuaranteeText;
+      document.getElementById('set-promoToastText').value = settings.promoToastText;
+      document.getElementById('set-timerHours').value = settings.timerHours;
+    }
+
+    async function saveStoreSettings(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btn-save-settings');
+      btn.disabled = true;
+      btn.textContent = 'Guardando...';
+
+      settings = {
+        storeName: document.getElementById('set-storeName').value.trim(),
+        searchPlaceholder: document.getElementById('set-searchPlaceholder').value.trim(),
+        freeShippingText: document.getElementById('set-freeShippingText').value.trim(),
+        returnGuaranteeText: document.getElementById('set-returnGuaranteeText').value.trim(),
+        promoToastText: document.getElementById('set-promoToastText').value.trim(),
+        timerHours: parseInt(document.getElementById('set-timerHours').value, 10) || 12
+      };
+      countdownSeconds = settings.timerHours * 3600 - 8;
+      saveSettingsLS();
+      applySettingsToUI();
+
+      if (gasUrl) {
+        try {
+          await gasPost({ action: 'saveConfig', config: settings });
+          setSyncStatus('connected', 'Sheets conectado');
+        } catch (_) {
+          setSyncStatus('error', 'Error Sheets');
+        }
+      }
+
+      btn.disabled = false;
+      btn.textContent = 'Guardar cambios';
+      showToast('✓ Configuración guardada');
+    }
+
+    /* =========================================================================
+       PANEL ADMIN: PEDIDOS (SINCRONIZA CON PESTAÑA 'Pedidos')
+    ========================================================================= */
+    function renderAdminOrders() {
+      document.getElementById('admin-orders-count-badge').textContent = `${orders.length} pedido(s)`;
+      const list = document.getElementById('admin-orders-list');
+
+      if (orders.length === 0) {
+        list.innerHTML = '<div class="bg-white rounded-2xl p-8 text-center text-gray-500 text-xs">No hay pedidos recibidos aún.</div>';
+        return;
+      }
+
+      list.innerHTML = orders.map(o => `
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-2.5">
+            <div>
+              <span class="text-xs font-black text-gray-900">${o.id}</span>
+              <span class="text-[11px] text-gray-500 ml-2">${o.date}</span>
+              <p class="text-xs font-bold text-gray-800 mt-0.5">👤 ${o.customerName} • 📞 ${o.customerPhone}</p>
+              ${o.customerAddress ? `<p class="text-[11px] text-gray-600 mt-0.5">📍 ${o.customerAddress}</p>` : ''}
+            </div>
+            <div class="flex items-center gap-2">
+              <select onchange="updateOrderStatus('${o.id}', this.value)" class="border border-gray-300 rounded-lg px-2.5 py-1.5 text-xs font-bold bg-gray-50 outline-none focus:border-[#FB7701]">
+                ${['Pendiente', 'Confirmado', 'Enviado', 'Entregado', 'Cancelado'].map(st => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="space-y-1 text-xs text-gray-600">
+            ${(o.items || []).map(it => `<div class="flex justify-between"><span>${it.quantity}x ${it.title}</span><span class="font-semibold">S/ ${(it.price * it.quantity).toFixed(2)}</span></div>`).join('')}
+          </div>
+          <div class="flex justify-between items-center pt-2 border-t border-gray-100 text-xs">
+            <span class="text-[#0A8800] font-semibold">Ahorro cliente: S/ ${Number(o.savings || 0).toFixed(2)}</span>
+            <span class="text-sm font-black text-[#FB7701]">Total: S/ ${Number(o.total).toFixed(2)}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function updateOrderStatus(orderId, status) {
+      const o = orders.find(item => item.id === orderId);
+      if (o) o.status = status;
+      saveOrdersLS();
+      renderAdminDashboard();
+
+      if (gasUrl) {
+        try {
+          await gasPost({ action: 'updateOrderStatus', id: orderId, status });
+        } catch (_) {}
+      }
+      showToast(`Estado actualizado a ${status}`);
+    }
+
+    /* =========================================================================
+       RESPALDO JSON Y UTILIDADES
+    ========================================================================= */
+    function exportDataJSON() {
+      const payload = { products, settings, orders, exportedAt: new Date().toISOString() };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `respaldo-tienda-${Date.now()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('✓ Respaldo JSON descargado');
+    }
+
+    function importDataJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (Array.isArray(parsed.products)) products = parsed.products;
+          if (parsed.settings) settings = { ...DEFAULT_SETTINGS, ...parsed.settings };
+          if (Array.isArray(parsed.orders)) orders = parsed.orders;
+          saveProductsLS();
+          saveSettingsLS();
+          saveOrdersLS();
+          applySettingsToUI();
+          renderAdminDashboard();
+          renderAdminProducts();
+          renderAdminOrders();
+          showToast('✓ Datos restaurados desde JSON');
+        } catch (err) {
+          showToast('Error: El archivo JSON no es válido');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function askConfirm(message, onConfirm) {
+      document.getElementById('confirm-modal-msg').textContent = message;
+      pendingConfirmAction = onConfirm;
+      document.getElementById('confirm-modal-ok').onclick = function () {
+        closeConfirmModal();
+        if (pendingConfirmAction) pendingConfirmAction();
+      };
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirm-modal').classList.add('hidden');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('global-toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+    }
+  </script>
+</body>
+</html>
